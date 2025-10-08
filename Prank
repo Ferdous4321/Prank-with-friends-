@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Oops...</title>
+  <style>
+    html,body { height:100%; margin:0; font-family: Arial, sans-serif; }
+    body {
+      background: radial-gradient(circle at 20% 20%, #001020, #000814 60%);
+      color: #c7ffd8;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    /* full-screen fake lock overlay */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,10,30,0.95), rgba(0,0,0,0.95));
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      padding: 20px;
+      pointer-events: auto; /* intercept clicks inside page */
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      margin: 0 0 10px;
+      color: #5fe29a; /* greenish */
+    }
+    p { margin: 0 0 20px; color: #8fd6ff; }
+
+    .fake-lock {
+      width: 260px;
+      height: 260px;
+      border-radius: 20px;
+      background: linear-gradient(135deg,#012134,#00354a);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 -6px 20px rgba(0,0,0,0.4);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color: #bfffe0;
+      font-weight:700;
+      font-size:1rem;
+      padding:10px;
+    }
+
+    #countdown {
+      margin-top:14px;
+      font-size: 1.1rem;
+      color: #9ef0c4;
+    }
+
+    button {
+      margin-top: 18px;
+      padding:10px 16px;
+      border-radius:8px;
+      border: none;
+      background: #0a6;
+      color: #001;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+    }
+
+    /* Make the page "feel" unresponsive by disabling scrolling and selection */
+    body.noscroll { overflow:hidden; touch-action: none; -webkit-user-select:none; user-select:none; }
+  </style>
+</head>
+<body>
+  <div id="overlay" role="dialog" aria-modal="true">
+    <h1>System Error</h1>
+    <div class="fake-lock">
+      PHONE UNRESPONSIVE
+    </div>
+    <p id="message">Your device is temporarily unresponsive. Please wait...</p>
+    <div id="countdown">10:00</div>
+    <button id="dismissBtn" style="display:none">I'm not scared — Exit</button>
+  </div>
+
+  <script>
+    // Duration in seconds (10 minutes)
+    const DURATION = 10 * 60;
+    let remaining = DURATION;
+    const overlay = document.getElementById('overlay');
+    const countdown = document.getElementById('countdown');
+    const message = document.getElementById('message');
+    const dismissBtn = document.getElementById('dismissBtn');
+
+    // Prevent some default gestures while overlay visible
+    document.body.classList.add('noscroll');
+
+    // Update countdown display (MM:SS)
+    function fmt(s){
+      const m = Math.floor(s/60).toString().padStart(2,'0');
+      const sec = (s%60).toString().padStart(2,'0');
+      return `${m}:${sec}`;
+    }
+    countdown.innerText = fmt(remaining);
+
+    // Start interval
+    const iv = setInterval(() => {
+      remaining--;
+      if (remaining <= 0) {
+        clearInterval(iv);
+        // Remove overlay safely
+        message.innerText = "Time's up — Everything is back to normal 😎";
+        countdown.style.display = 'none';
+        dismissBtn.style.display = 'inline-block';
+        // allow interactions again
+        document.body.classList.remove('noscroll');
+      } else {
+        countdown.innerText = fmt(remaining);
+        // optional visual glitch effect near the start
+        if (remaining < DURATION - 3) {
+          // small random shake occasionally
+          if (Math.random() < 0.08) {
+            overlay.style.transform = `translate(${(Math.random()*10-5)}px, ${(Math.random()*8-4)}px)`;
+            setTimeout(()=> overlay.style.transform = '', 120);
+          }
+        }
+      }
+    }, 1000);
+
+    // Try to request fullscreen for drama — only works upon user gesture in many browsers.
+    // We'll show the overlay immediately; fullscreen may be blocked by browser.
+    try {
+      // some browsers require a user interaction — clicking the link to open the page usually counts.
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(()=>{/*ignored*/});
+      }
+    } catch(e){}
+
+    // Prevent navigation inside the page by intercepting key events (but cannot block browser UI)
+    window.addEventListener('keydown', function(e){
+      // block backspace navigation etc within page
+      if (overlay && remaining > 0) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, true);
+
+    // Provide an exit choice after timer ends
+    dismissBtn.addEventListener('click', function(){
+      // exit fullscreen if any
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(()=>{/*ignored*/});
+      }
+      overlay.style.display = 'none';
+    });
+
+    // IMPORTANT: This is only inside the webpage—does NOT disable phone hardware or OS.
+  </script>
+</body>
+</html>
